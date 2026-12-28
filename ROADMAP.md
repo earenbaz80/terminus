@@ -2,11 +2,11 @@
 
 Este documento es la fuente de verdad de lo que falta. El repositorio no usa issues ni milestones en GitHub, así que el estado se mantiene aquí y se actualiza al cerrar cada hito.
 
-- Última release publicada: `0.3.0` (tag `v0.3.0`, 12 de noviembre de 2026), con instalador, `.blockmap`, ZIP y `SHA256SUMS.txt`.
-- Estado del proyecto: rediseño de interfaz e internacionalización (PR #11) mergeados en `main`, notas de release y README alineados con los artefactos publicados, y el E2E instalado del hito 0.3.0 pasado.
-- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 89 archivos y 536 pruebas, cobertura de líneas 59,8 % (umbral 57 % en `vitest.config.ts`; incluye `server.ts` y `electron/`), `npm audit` en 0 vulnerabilidades, el gate `scripts/lib/audit-gate.mjs` en verde y el E2E instalado en `ui 16/16` y `ui-de 16/16` (con el paso 16 de 6.5).
+- Última release publicada: `0.3.1` (tag `v0.3.1`, 28 de diciembre de 2026), con `Terminus.Setup.0.3.1.exe` y `SHA256SUMS.txt` en GitHub Releases; SHA-256 del instalador `94977f1ee3eb8ce64b71a05241ca5cd4cae987831949f1fa1fa45cef8b5a0e9c`.
+- Estado del proyecto: rediseño de interfaz e internacionalización (PR #11) mergeados en `main`; hitos 0 a 6 cerrados, release 0.3.1 publicada (PR #141) y E2E instalado completo en verde.
+- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 89 archivos y 536 pruebas, cobertura de líneas 59,8 % (umbral 57 % en `vitest.config.ts`; incluye `server.ts` y `electron/`), `npm audit` en 0 vulnerabilidades, el gate `scripts/lib/audit-gate.mjs` en verde y el E2E instalado en `ctrl-f 7/7 · ui 16/16 · ui-de 16/16 · browser 6/6 · network 16/16` (con el paso 16 de 6.5).
 - Pendientes abiertos (28 de diciembre de 2026): el runner autoalojado del hito 2 y la revisión de seguridad externa.
-- Cambios sin publicar desde el 15 de noviembre de 2026 (arreglos de concurrencia de búsqueda y utilidades del E2E instalado): ver `docs/release-notes-v0.3.1.md`. La última release publicada sigue siendo la `0.3.0`; `package.json` todavía no ha subido de versión.
+- Release `0.3.1` publicada el 28 de diciembre de 2026 desde el merge de la PR #141: notas en `docs/release-notes-v0.3.1.md`, `package.json` y `src/utils/version.ts` en 0.3.1, tag `v0.3.1`, instalador y hash publicados por el workflow `Release` tras instalar en limpio y pasar `ctrl-f`.
 - No hay fechas comprometidas. Los hitos se ordenan por prioridad, no por calendario.
 
 ## Decisiones cerradas

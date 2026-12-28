@@ -44,16 +44,22 @@ No cambian lo que ves en la aplicación; son para que las suites digan la verdad
 - `npm run test:coverage`: umbrales 57/53/46/55 superados (59,83 / 56,27 / 49,07 / 58,33 %).
 - `npm run build:server` y `npm run desktop:build`: correctos; genera `Terminus Setup 0.3.1.exe`.
 - E2E sobre la app empaquetada: `ctrl-f 7/7 · ui 16/16 · ui-de 16/16 · browser 6/6 · network 16/16`.
-- El workflow de release instala el instalador generado con `/S` en limpio y ejecuta `ctrl-f` sobre la app instalada antes de publicar; si falla, no hay release.
+- El workflow `Release` del tag `v0.3.1` construyó el instalador con `npm run desktop:build`, lo instaló con `/S` en limpio, ejecutó `ctrl-f` sobre la app instalada y publicó la release el 28 de diciembre de 2026 (run 52249065845).
 
 ## Artefactos
 
-El release `v0.3.1` publica:
+El release `v0.3.1` (https://github.com/earenbaz80/terminus/releases/tag/v0.3.1) publica:
 
-- `Terminus.Setup.0.3.1.exe` (instalador NSIS, mismo binario que `Terminus Setup 0.3.1.exe`)
-- `SHA256SUMS.txt` (hash SHA-256 del instalador publicado)
+- `Terminus.Setup.0.3.1.exe` (141.410.977 bytes; instalador NSIS, mismo binario que `Terminus Setup 0.3.1.exe`)
+- `SHA256SUMS.txt` (91 bytes; hash SHA-256 del instalador publicado)
 
-El SHA-256 publicado es la línea de `SHA256SUMS.txt` adjunto al release. Verifica el fichero descargado:
+### SHA-256
+
+```text
+94977f1ee3eb8ce64b71a05241ca5cd4cae987831949f1fa1fa45cef8b5a0e9c  Terminus.Setup.0.3.1.exe
+```
+
+`SHA256SUMS.txt` contiene esa misma línea. Verifica el fichero descargado:
 
 ```powershell
 (Get-FileHash -Algorithm SHA256 -LiteralPath 'Terminus.Setup.0.3.1.exe').Hash.ToLowerInvariant()
