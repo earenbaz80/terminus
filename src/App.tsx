@@ -77,6 +77,7 @@ import {
 } from './utils/nativeShell';
 import { loadBookmarks, saveBookmarks } from './utils/bookmarkStorage';
 import { loadSession, saveSession } from './utils/tabStorage';
+import { isTabDiscarded, reconcileDiscardedTabs } from './utils/liveTabPolicy';
 import { BOOT_ASCII } from './utils/bootBanner';
 import { fetchWorkspaceFiles, readNativeDirectory, toVirtualFiles } from './utils/localFileSystem';
 import {
@@ -140,6 +141,11 @@ export default function App() {
     ]
   );
   const [activeTabId, setActiveTabId] = useState<string>(restoredSession?.activeTabId ?? 'tab_1');
+  // Descarte por tope de pestañas vivas (ver `liveTabPolicy`): solo memoria, así la
+  // pestaña descartada conserva URL e historial y se recarga al volver.
+  const [discardedTabIds, setDiscardedTabIds] = useState<Set<string>>(() => new Set());
+  const tabRecencyRef = useRef<Map<string, number>>(new Map());
+  const tabRecencyClockRef = useRef(0);
   const [terminalShells, setTerminalShells] = useState<Record<string, TerminalShellMode>>({});
   const [nativeShellCwds, setNativeShellCwds] = useState<Record<string, string>>({});
   const [nativeFsInfo, setNativeFsInfo] = useState<NativeFsInfo | null>(null);
@@ -173,6 +179,25 @@ export default function App() {
     const timer = setTimeout(() => saveSession(tabs, activeTabId, logsByTab), 300);
     return () => clearTimeout(timer);
   }, [tabs, activeTabId, logsByTab]);
+
+  // Cada activación cuenta como uso; el descarte elige la inactiva menos usada.
+  useEffect(() => {
+    tabRecencyClockRef.current += 1;
+    tabRecencyRef.current.set(activeTabId, tabRecencyClockRef.current);
+  }, [activeTabId]);
+
+  useEffect(() => {
+    setDiscardedTabIds((prev) => {
+      const next = reconcileDiscardedTabs({
+        tabs,
+        activeTabId,
+        discarded: prev,
+        lastUsed: tabRecencyRef.current,
+      });
+      if (next.size === prev.size && [...next].every((id) => prev.has(id))) return prev;
+      return next;
+    });
+  }, [tabs, activeTabId]);
 
   // Each tab keeps its own terminal stream; the active tab decides what we read and write
   const activeTab = tabs.find((t) => t.id === activeTabId);
@@ -1376,6 +1401,7 @@ export default function App() {
             ) : (
               webTabs.map((tab) => {
                 const isActive = tab.id === activeTabId;
+                const discarded = isTabDiscarded(tab, activeTabId, discardedTabIds);
                 return (
                   <div
                     key={tab.id}
@@ -1388,8 +1414,10 @@ export default function App() {
                     data-e2e="browser-pane"
                     data-tab-id={tab.id}
                     data-active={isActive ? 'true' : 'false'}
+                    data-discarded={discarded ? 'true' : undefined}
                   >
-                    {renderBrowserSurface(tab, isActive)}
+                    {/* Descartada: sin superficie ni <webview>; al activarla se vuelve a montar con su URL. */}
+                    {discarded ? null : renderBrowserSurface(tab, isActive)}
                   </div>
                 );
               })

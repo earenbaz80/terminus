@@ -88,6 +88,47 @@ describe('pestañas con superficie propia', () => {
     expect(panes()[1].querySelector('webview')).toBe(secondView);
   });
 
+  it('descarta las pestañas de fondo menos usadas al superar el tope y las revive al activarlas', async () => {
+    const ids = ['tab_a', 'tab_b', 'tab_c', 'tab_d', 'tab_e', 'tab_f', 'tab_g', 'tab_h'];
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        tabs: ids.map((id) => webTab(id, `https://${id}.test/`)),
+        activeTabId: 'tab_h',
+        logs: {},
+      })
+    );
+    render(<App />);
+    await waitFor(() => expect(panes()).toHaveLength(8));
+
+    const views = () => panes().map((pane) => pane.querySelector('webview'));
+    await waitFor(() => expect(views().filter(Boolean)).toHaveLength(6));
+    // La activa y las de fondo recientes conservan su invitado; las dos más
+    // antiguas quedan descartadas, sin superficie ni <webview>.
+    expect(panes()[0].dataset.tabId).toBe('tab_a');
+    expect(panes()[0].dataset.discarded).toBe('true');
+    expect(panes()[1].dataset.discarded).toBe('true');
+    expect(panes()[2].dataset.discarded).toBeUndefined();
+    expect(panes()[7].getAttribute('data-active')).toBe('true');
+    expect(panes()[7].querySelector('webview')).toBeTruthy();
+    const keptLastView = panes()[7].querySelector('webview');
+
+    // Al activar una descartada se recarga su superficie y se descarta la siguiente
+    // menos usada: el tope sigue en 6 invitados vivos.
+    fireEvent.click(tabButtons()[0]);
+    await waitFor(() => expect(activePane()?.dataset.tabId).toBe('tab_a'));
+    await waitFor(() => expect(panes()[0].querySelector('webview')).toBeTruthy());
+    expect(panes()[0].dataset.discarded).toBeUndefined();
+    await waitFor(() => expect(panes()[2].dataset.discarded).toBe('true'));
+    expect(panes()[2].querySelector('webview')).toBeNull();
+    expect(views().filter(Boolean)).toHaveLength(6);
+
+    // Volver a una que seguía viva no la recrea.
+    fireEvent.click(tabButtons()[7]);
+    await waitFor(() => expect(activePane()?.dataset.tabId).toBe('tab_h'));
+    expect(panes()[7].querySelector('webview')).toBe(keptLastView);
+  });
+
   it('cierra pestañas sin arrastrar la superficie de las que quedan', async () => {
     render(<App />);
     await waitFor(() => expect(panes()).toHaveLength(2));

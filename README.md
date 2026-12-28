@@ -7,7 +7,7 @@ El estado del proyecto, los pendientes y las decisiones cerradas están en [ROAD
 ## Características
 
 - **Dos superficies**: navegador web con motor Chromium (`NATIVO`, solo en la app de escritorio) y terminal interactiva, con pestañas independientes.
-- **Pestañas vivas**: cada pestaña web conserva su página al cambiar de pestaña (una superficie montada por pestaña), así el audio, las descargas en curso y lo escrito en un formulario sobreviven al cambio; el costo medido está en la medición del hito 6.5 de [ROADMAP.md](ROADMAP.md).
+- **Pestañas vivas**: cada pestaña web conserva su página al cambiar de pestaña (una superficie montada por pestaña), así el audio, las descargas en curso y lo escrito en un formulario sobreviven al cambio. El tope es de **6 pestañas web vivas**: al superarlo se descartan las de fondo menos usadas, que conservan su URL e historial y se recargan al activarlas; el costo medido está en la medición del hito 6.5 de [ROADMAP.md](ROADMAP.md).
 - **Pestañas de verdad**: un enlace con `target=_blank` o `window.open` abre una pestaña nueva de Terminus, activa, en vez de recargar la página actual; los esquemas que no son web y los enlaces que bloquea el adblock no ganan pestaña.
 - **Permisos por sitio**: cámara y micrófono, ubicación, notificaciones y portapapeles se preguntan una vez por origen con un diálogo nativo y la respuesta se recuerda en `permissions.json`; el resto se niega sin molestar.
 - **Descargas de sitios**: PDFs y ZIPs enlazados se guardan de verdad, con progreso, cancelación y panel propio. El botón «Descargar página» de siempre pasa por el mismo camino: pide dónde guardar (o usa `TERMINUS_DOWNLOAD_DIR`) y deja su fila en el panel, con una sola descarga.
@@ -99,7 +99,7 @@ npm run test:e2e:network      # Windows: interruptor de red en la app empaquetad
 npm run test:e2e:python-sandbox # Chromium real; requiere npx playwright install chromium
 ```
 
-Estado esperado: typecheck limpio, pruebas de unidad en verde y ambos builds correctos. Referencia actual: `npm test` con 83 archivos y 481 pruebas.
+Estado esperado: typecheck limpio, pruebas de unidad en verde y ambos builds correctos. Referencia actual: `npm test` con 84 archivos y 490 pruebas.
 
 `test:e2e:adblock` arranca `release/win-unpacked/Terminus.exe` con Playwright, sirve un fixture local de anuncios y comprueba el bloqueo de red y de popups. Después navega a `https://example.com/` para verificar que los cosméticos de EasyList se aplican al iframe proxificado; el fixture local no sirve para cosméticos porque `127.0.0.1` no tiene eTLD. Requiere haber ejecutado `npm run desktop:dir` antes.
 
