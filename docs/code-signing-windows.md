@@ -10,6 +10,10 @@ Terminus se distribuye **sin firma Authenticode de forma permanente**. No es una
 - El workflow de CI conserva el código heredado de firma, pero queda inerte: sin esos secretos, electron-builder genera el instalador sin firmar y el paso de verificación de firma no se ejecuta.
 - No hay pasos pendientes de firma en el plan.
 
+## Costo del plan de madurez
+
+Todo el plan de madurez de Terminus se hace con **costo $0**: no incluye auditoría paga, VM alquilada, certificados ni servicios de firma. Las mejoras de cobertura, el runner autoalojado en un equipo propio, la revisión de seguridad interna y las vías gratuitas de revisión externa se sostienen solo con trabajo propio y recursos sin costo. La firma del instalador queda descartada de forma permanente.
+
 ## Consecuencias para el usuario
 
 Windows SmartScreen puede advertir al ejecutar el instalador y el archivo figura como `NotSigned`. Es el comportamiento esperado. El proyecto no promete que SmartScreen deje de advertir.
