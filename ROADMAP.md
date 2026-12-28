@@ -4,8 +4,8 @@ Este documento es la fuente de verdad de lo que falta. El repositorio no usa iss
 
 - Última release publicada: `0.3.0` (tag `v0.3.0`, 12 de noviembre de 2026), con instalador, `.blockmap`, ZIP y `SHA256SUMS.txt`.
 - Estado del proyecto: rediseño de interfaz e internacionalización (PR #11) mergeados en `main`, notas de release y README alineados con los artefactos publicados, y el E2E instalado del hito 0.3.0 pasado.
-- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 83 archivos y 481 pruebas, cobertura de líneas 53,2 % (umbral 48 % en `vitest.config.ts`), `npm audit` en 0 vulnerabilidades y el gate `scripts/lib/audit-gate.mjs` en verde.
-- Pendientes abiertos (28 de diciembre de 2026): el paso E2E de 6.5 (ver más abajo), el runner autoalojado del hito 2, la revisión de seguridad externa, el descarte por máximo de pestañas vivas, la cobertura del núcleo del servidor y de `electron/`, y trocear los archivos que superan las 2000 líneas.
+- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 83 archivos y 481 pruebas, cobertura de líneas 53,2 % (umbral 48 % en `vitest.config.ts`), `npm audit` en 0 vulnerabilidades, el gate `scripts/lib/audit-gate.mjs` en verde y el E2E instalado en `ui 16/16` y `ui-de 16/16` (con el paso 16 de 6.5).
+- Pendientes abiertos (28 de diciembre de 2026): el runner autoalojado del hito 2, la revisión de seguridad externa, el descarte por máximo de pestañas vivas, la cobertura del núcleo del servidor y de `electron/`, y trocear los archivos que superan las 2000 líneas.
 - Cambios sin publicar desde el 15 de noviembre de 2026 (arreglos de concurrencia de búsqueda y utilidades del E2E instalado): ver `docs/release-notes-v0.3.1.md`. La última release publicada sigue siendo la `0.3.0`; `package.json` todavía no ha subido de versión.
 - No hay fechas comprometidas. Los hitos se ordenan por prioridad, no por calendario.
 
@@ -176,7 +176,7 @@ Estado de la auditoría (28 de diciembre de 2026): `npm audit` queda en **0 vuln
 - Sección de red y privacidad en el menú de configuración, en lugar de variables de entorno — **hecha**: el menú muestra un interruptor «Permitir destinos privados» que arranca bloqueado, con el motivo cuando no hay puente; el proceso principal guarda la decisión en `network-state.json` y la aplica solo al proxy y al DNS del servidor, a través de `TERMINUS_ALLOW_PRIVATE` en el mismo proceso; la vista REAL, el forward proxy y el guard de peticiones no cambian y siguen rechazando destinos privados, igual que con la variable. `TERMINUS_BLOCK_PRIVATE=1` y `TERMINUS_NETWORK_POLICY=public` siguen ganando, así que un entorno que fuerce el bloqueo deja el control inerte y el menú lo refleja al recibir el estado efectivo. Terminus recuerda si la variable la escribió él (`networkPolicyEnvOwned`) y al apagar solo borra la suya: una excepción puesta en el entorno se conserva y el interruptor queda bloqueado en «permitido», porque el menú no puede revocar una decisión que no tomó. La precedencia de esas variables vive una sola vez, en `shared/networkPolicyEnv.cjs`, que consumen el servidor y el proceso principal, con un test que compara ambas lecturas. El estado que devuelve el proceso incluye `appliesLive`: es cierto en la app empaquetada, donde `server.cjs` se carga en el mismo proceso y la política se lee en cada petición, y falso en `npm run desktop:dev`, donde `server.ts` corre como hijo y solo hereda el entorno al arrancar; ahí el menú guarda la decisión y avisa de que se aplica al reiniciar. Cubierto por `src/utils/networkPreference.test.ts` y tres casos en `SettingsMenu.test.tsx`, y en ejecución por la suite `network` del E2E (`npm run test:e2e:network`, 16 pasos, 18 s medidos en local el 15 de noviembre de 2026), que recorre clic → IPC → `/api/view` con la app empaquetada y con `desktop:dev`, reinicio incluido.
 - Definir si Terminus Search mantiene el proveedor externo actual o pasa a un índice propio.
 
-### 6. Navegador de uso diario: cinco huecos acotados — implementados 6.1 a 6.5, con el paso E2E de 6.5 pendiente
+### 6. Navegador de uso diario: cinco huecos acotados — implementados 6.1 a 6.5, con su E2E (28 de diciembre de 2026)
 
 Revisión del 20 de noviembre de 2026 sobre `main` = `c07669b`. De los huecos detectados al comparar Terminus con un navegador de escritorio, estos cinco se pueden cerrar sin cambiar la arquitectura; los otros tres quedan fuera de este hito a propósito:
 
@@ -184,7 +184,7 @@ Revisión del 20 de noviembre de 2026 sobre `main` = `c07669b`. De los huecos de
 - **OSCURO/TEXTO sin scripts**: `/api/view` sanitiza y quita JS. Es la decisión de seguridad del proxy, no deuda.
 - **Sesión por sitio**: `partitionForUrl` fija `persist:terminus-site-<host>` al crear la pestaña y no comparte cookies entre pestañas de hosts distintos. Cambiarlo es decidir el modelo de cookies del producto, no cablear una función.
 
-Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **reales hoy** en `scripts/e2e-suites.mjs`: `ctrl-f 7`, `ui 15`, `ui-de 15`, `browser 6`, `network 16`. De los pasos de E2E que pedía el plan están 6.2 (paso 15 de `ui`), 6.3 (suite `browser`, los 3 primeros pasos) y 6.4 (paso 14 de `ui`); solo falta el de 6.5.
+Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **reales hoy** en `scripts/e2e-suites.mjs`: `ctrl-f 7`, `ui 16`, `ui-de 16`, `browser 6`, `network 16`. De los pasos de E2E que pedía el plan están 6.2 (paso 15 de `ui`), 6.3 (suite `browser`, los 3 primeros pasos), 6.4 (paso 14 de `ui`) y 6.5 (paso 16 de `ui`, agregado el 28 de diciembre de 2026); ya no falta ninguno.
 
 | # | Hueco | Superficie | Tests unitarios | E2E instalado |
 | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **r
 | 2 | `target=_blank` a pestaña nueva | main + preload + renderer | `nativeBrowserPolicy.test.ts`, `App.openTab.test.tsx` | paso 15 de `ui` (**hecho: 15/15**) |
 | 3 | Permisos con diálogo | solo main | `sitePermissions.test.ts` (nuevo) | suite `browser`, permisos en 3 de 6 pasos (**hecho: 6/6**) |
 | 4 | Descargas de sitios | main + preload + renderer | `downloads.test.ts` (nuevo), panel | paso 14 de `ui` (**hecho**, sin suite `browser`) |
-| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx` + superficie | `ui` 15 pasos, sin este paso (**paso E2E pendiente; ver 6.5**) |
+| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx` + superficie | paso 16 de `ui` (**hecho: 16/16**) |
 
 #### 6.1 Ctrl+F nativo (primer paso)
 
@@ -263,10 +263,10 @@ Terminado cuando: `ui 15/15` y `ui-de 15/15` en verde, con el consumo de memoria
 
 Recuento real (22 de noviembre de 2026): cerrado **sin** el paso extra, así que el total de `ui` no lo incluye; `scripts/e2e-suites.mjs` y el resumen de `docs/e2e-installed-windows.md` declaran `ui 15` y `ui-de 15`, y el paso 15 es el de `target=_blank`, no este. El caso está cubierto por `src/App.tabs.test.tsx` y por la medición de abajo, no por el E2E instalado.
 
-Pendiente del hito 6.5 (28 de diciembre de 2026):
+Estado del hito 6.5 (28 de diciembre de 2026):
 
 - [x] Superficie por pestaña web, pestaña de fondo viva sin desmontar el invitado y costo medido (tabla de abajo).
-- [ ] **Paso E2E pendiente en `ui`:** fixture con un contador que avanza por `setInterval`; abrirlo en la pestaña 1, cambiar a la pestaña 2, esperar y, al volver a la 1, exigir que el contador avanzó. Suma un paso: `ui` 15 → 16 y `ui-de` 15 → 16; al agregarlo hay que actualizar `scripts/e2e-suites.mjs`, el resumen de `docs/e2e-installed-windows.md` y la fila 5 de la tabla de este hito.
+- [x] **Paso E2E de 6.5 en `ui`:** fixture con un contador que avanza por `setInterval`; se abre en la pestaña 1, se cambia a la 2, se espera y, al volver a la 1, se exige que el contador avanzó y que el documento es el mismo (`window.__createdAt`). Es el paso 16: `ui` y `ui-de` pasan a **16/16**; `scripts/e2e-suites.mjs`, el resumen de `docs/e2e-installed-windows.md` y la fila 5 de la tabla quedan actualizados. Medido en local el 28 de diciembre de 2026 sobre `release/win-unpacked/Terminus.exe`: `ui 16/16` (contador 1 → 3, mismo documento) y `ui-de 16/16` (contador 1 → 2, mismo documento), 21,1 s y 19,8 s.
 - [ ] **Decidir el descarte por máximo de pestañas vivas:** hoy no hay descarte; cada pestaña viva suma +46,4 MB privados y +1 proceso renderer (medido el 20 de noviembre de 2026).
 
 Estado (20 de noviembre de 2026): **implementado** sin cambiar los recuentos del E2E (entonces seguía en 13): el paso de pestañas del hito 6.5 no se agregó porque el caso ya queda cubierto por `src/App.tabs.test.tsx` y la medición de abajo. `src/App.tsx` monta una superficie por pestaña web (`data-e2e="browser-pane"` con `data-tab-id` y `data-active`); la inactiva usa `invisible pointer-events-none` —no `display:none`— para que el invitado siga adjunto al DOM. `WebBrowserSurface` gana `active`: la pestaña de fondo no responde a `Ctrl+F`, ni a `Ctrl+L`, ni al foco del inicio, y `onNativeNavigation`, `onSetViewMode`, `onSetZoom` y `onPageStatus` van atados al id de su pestaña, así una redirección en segundo plano actualiza la pestaña correcta. No hay descarte por máximo de pestañas: el costo medido es el que se documenta abajo. `src/utils/tabStorage.ts` ya acepta `native` en `isPageMode`, así que una pestaña guardada en NATIVO vuelve en ese modo al recargar.
@@ -295,6 +295,8 @@ Lectura: **+46,4 MB privados y +1 proceso renderer por pestaña viva**, a cambio
 #### Efecto en los recuentos del E2E
 
 Plan original: `ctrl-f` 6 → 7, `ui` 12 → 13 → 14 y `ui-de` igual que `ui`; suite nueva `browser` con 6 pasos (3 permisos + 3 descargas). De esa suite quedaron los 3 de permisos. Estado real (22 de noviembre de 2026): `ctrl-f` 7 (corrido), `ui` y `ui-de` **15** (paso 14 descargas y paso 15 `target=_blank`, corridos sobre el instalador), `browser` **6** (3 de permisos, geolocalización, cámara y aislamiento de extensiones; corrida), `network` 16. `scripts/e2e-suites.mjs` y el resumen de `docs/e2e-installed-windows.md` (`ctrl-f 7/7 · ui 15/15 · ui-de 15/15 · browser 6/6 · network 16/16`) coinciden entre sí y con la corrida completa del 22 de noviembre de 2026; `ui` y `browser` ya superan el total del plan, pero `browser` no lleva las descargas y el paso de 6.5 sigue sin E2E. El E2E de los cinco huecos corre en el job `windows` que ya existe: no hace falta runner autoalojado, que sigue pendiente por otra razón (hito 2).
+
+Actualización (28 de diciembre de 2026): el paso 16 de `ui` cubre 6.5, así que `ui` y `ui-de` pasan a **16/16** y los cinco huecos tienen paso de E2E. `scripts/e2e-suites.mjs` declara 16 para las dos y la corrida completa en `main` queda pendiente de que el CI lo confirme.
 
 #### Sesión compartida y extensiones (22 de noviembre de 2026)
 
