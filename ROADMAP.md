@@ -15,8 +15,8 @@ No son pendientes; están aquí para que no vuelvan a aparecer como deuda.
 
 | Tema | Decisión | Consecuencia |
 | --- | --- | --- |
-| Firma Authenticode | **No se firma.** Terminus se distribuye como aplicación sin firma. | Windows SmartScreen puede advertir al ejecutar el instalador. La verificación se hace publicando `SHA256SUMS.txt` y comprobando con `Get-FileHash`; las notas de release deben decir explícitamente que el binario es `NotSigned`. |
-| Infraestructura de firma en CI | Se conserva pero queda inerte: sin `WINDOWS_CERTIFICATE_BASE64`, electron-builder omite la firma. | `docs/code-signing-windows.md` pasa a ser referencia histórica, no una tarea abierta. No se deben pedir certificados ni secretos de firma. |
+| Firma Authenticode | **No se firma, de forma permanente.** Terminus se distribuye siempre sin firma Authenticode. | Windows SmartScreen puede advertir al ejecutar el instalador. La verificación se hace publicando `SHA256SUMS.txt` y comprobando con `Get-FileHash`; las notas de release deben decir explícitamente que el binario es `NotSigned`. No se adquieren certificados ni se usan servicios de firma. |
+| Infraestructura de firma en CI | Se conserva inerte y sin secretos: sin `WINDOWS_CERTIFICATE_BASE64`, electron-builder omite la firma. | `docs/code-signing-windows.md` documenta la decisión permanente de no firmar. No hay pasos pendientes de firma en el plan; no se deben pedir certificados, servicios de firma ni secretos. |
 | Curvatura CRT | Descartada. | Quedan scanlines, viñeteado, reflejo y parpadeo; sin filtros SVG ni mapas de desplazamiento. |
 | Backend de usuario | No existe. | El modelo de confianza sigue siendo una sola persona por equipo. |
 
@@ -336,7 +336,7 @@ Implementados los dos huecos que quedaban para el uso diario fuera del `<iframe>
 - **Pestañas NATIVO restauradas**: `tabStorage` acepta `native`, así que una pestaña guardada vuelve a su motor (`src/utils/tabStorage.test.ts`).
 - **`tab new <url>` corregido**: el comando le pasa a `goto` la lista y la pestaña activa nuevas, así que ya no navega la pestaña anterior (`src/utils/commandProcessor.test.ts`). Lo encontró la verificación en la app real, no la suite unitaria.
 
-Sigue fuera: firma Authenticode (decisión cerrada), navegación de nivel superior en el modo web (por diseño no ejecuta JS de terceros) y una tienda de extensiones.
+Sigue fuera: firma Authenticode (decisión cerrada permanente: no se firma ni se firmará), navegación de nivel superior en el modo web (por diseño no ejecuta JS de terceros) y una tienda de extensiones.
 
 #### Decisiones abiertas antes de empezar
 
@@ -346,7 +346,7 @@ Sigue fuera: firma Authenticode (decisión cerrada), navegación de nivel superi
 
 ## Fuera de alcance
 
-- Firma de código y reputación en SmartScreen.
+- Firma de código y reputación en SmartScreen: descartadas de forma permanente; no se compran certificados ni se usan servicios de firma.
 - Cuentas, sincronización o backend remoto.
 - Soporte de escritorio fuera de Windows (Linux queda en modo web y AppImage).
 
