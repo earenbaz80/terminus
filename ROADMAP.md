@@ -4,8 +4,8 @@ Este documento es la fuente de verdad de lo que falta. El repositorio no usa iss
 
 - Última release publicada: `0.3.0` (tag `v0.3.0`, 12 de noviembre de 2026), con instalador, `.blockmap`, ZIP y `SHA256SUMS.txt`.
 - Estado del proyecto: rediseño de interfaz e internacionalización (PR #11) mergeados en `main`, notas de release y README alineados con los artefactos publicados, y el E2E instalado del hito 0.3.0 pasado.
-- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 83 archivos y 481 pruebas, cobertura de líneas 53,2 % (umbral 48 % en `vitest.config.ts`), `npm audit` en 0 vulnerabilidades, el gate `scripts/lib/audit-gate.mjs` en verde y el E2E instalado en `ui 16/16` y `ui-de 16/16` (con el paso 16 de 6.5).
-- Pendientes abiertos (28 de diciembre de 2026): el runner autoalojado del hito 2, la revisión de seguridad externa, el descarte por máximo de pestañas vivas, la cobertura del núcleo del servidor y de `electron/`, y trocear los archivos que superan las 2000 líneas.
+- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 84 archivos y 490 pruebas, cobertura de líneas 53,2 % (umbral 48 % en `vitest.config.ts`), `npm audit` en 0 vulnerabilidades, el gate `scripts/lib/audit-gate.mjs` en verde y el E2E instalado en `ui 16/16` y `ui-de 16/16` (con el paso 16 de 6.5).
+- Pendientes abiertos (28 de diciembre de 2026): el runner autoalojado del hito 2, la revisión de seguridad externa, la cobertura del núcleo del servidor y de `electron/`, y trocear los archivos que superan las 2000 líneas.
 - Cambios sin publicar desde el 15 de noviembre de 2026 (arreglos de concurrencia de búsqueda y utilidades del E2E instalado): ver `docs/release-notes-v0.3.1.md`. La última release publicada sigue siendo la `0.3.0`; `package.json` todavía no ha subido de versión.
 - No hay fechas comprometidas. Los hitos se ordenan por prioridad, no por calendario.
 
@@ -184,7 +184,7 @@ Revisión del 20 de noviembre de 2026 sobre `main` = `c07669b`. De los huecos de
 - **OSCURO/TEXTO sin scripts**: `/api/view` sanitiza y quita JS. Es la decisión de seguridad del proxy, no deuda.
 - **Sesión por sitio**: `partitionForUrl` fija `persist:terminus-site-<host>` al crear la pestaña y no comparte cookies entre pestañas de hosts distintos. Cambiarlo es decidir el modelo de cookies del producto, no cablear una función.
 
-Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **reales hoy** en `scripts/e2e-suites.mjs`: `ctrl-f 7`, `ui 16`, `ui-de 16`, `browser 6`, `network 16`. De los pasos de E2E que pedía el plan están 6.2 (paso 15 de `ui`), 6.3 (suite `browser`, los 3 primeros pasos), 6.4 (paso 14 de `ui`) y 6.5 (paso 16 de `ui`, agregado el 28 de diciembre de 2026); ya no falta ninguno.
+Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **reales hoy** en `scripts/e2e-suites.mjs`: `ctrl-f 7`, `ui 16`, `ui-de 16`, `browser 6`, `network 16`. De los pasos de E2E que pedía el plan están 6.2 (paso 15 de `ui`), 6.3 (suite `browser`, los 3 primeros pasos), 6.4 (paso 14 de `ui`) y 6.5 (paso 16 de `ui`, agregado el 28 de diciembre de 2026); ya no falta ninguno. El descarte por máximo de pestañas vivas quedó implementado el 28 de diciembre de 2026 (tope 6, inactiva menos usada; ver 6.5).
 
 | # | Hueco | Superficie | Tests unitarios | E2E instalado |
 | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **r
 | 2 | `target=_blank` a pestaña nueva | main + preload + renderer | `nativeBrowserPolicy.test.ts`, `App.openTab.test.tsx` | paso 15 de `ui` (**hecho: 15/15**) |
 | 3 | Permisos con diálogo | solo main | `sitePermissions.test.ts` (nuevo) | suite `browser`, permisos en 3 de 6 pasos (**hecho: 6/6**) |
 | 4 | Descargas de sitios | main + preload + renderer | `downloads.test.ts` (nuevo), panel | paso 14 de `ui` (**hecho**, sin suite `browser`) |
-| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx` + superficie | paso 16 de `ui` (**hecho: 16/16**) |
+| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx`, `liveTabPolicy.test.ts` + superficie | paso 16 de `ui` (**hecho: 16/16**); descarte con tope 6 cubierto en unitarias |
 
 #### 6.1 Ctrl+F nativo (primer paso)
 
@@ -267,7 +267,7 @@ Estado del hito 6.5 (28 de diciembre de 2026):
 
 - [x] Superficie por pestaña web, pestaña de fondo viva sin desmontar el invitado y costo medido (tabla de abajo).
 - [x] **Paso E2E de 6.5 en `ui`:** fixture con un contador que avanza por `setInterval`; se abre en la pestaña 1, se cambia a la 2, se espera y, al volver a la 1, se exige que el contador avanzó y que el documento es el mismo (`window.__createdAt`). Es el paso 16: `ui` y `ui-de` pasan a **16/16**; `scripts/e2e-suites.mjs`, el resumen de `docs/e2e-installed-windows.md` y la fila 5 de la tabla quedan actualizados. Medido en local el 28 de diciembre de 2026 sobre `release/win-unpacked/Terminus.exe`: `ui 16/16` (contador 1 → 3, mismo documento) y `ui-de 16/16` (contador 1 → 2, mismo documento), 21,1 s y 19,8 s.
-- [ ] **Decidir el descarte por máximo de pestañas vivas:** hoy no hay descarte; cada pestaña viva suma +46,4 MB privados y +1 proceso renderer (medido el 20 de noviembre de 2026).
+- [x] **Descarte por máximo de pestañas vivas (28 de diciembre de 2026):** máximo **6 pestañas web vivas** (la activa más 5 de fondo); al superarlo se descartan las inactivas menos usadas (LRU por última activación, desempate por orden de la tira). El descarte solo desmonta la superficie: la pestaña conserva URL, título e historial, y al activarla se vuelve a montar y recarga su URL. La lógica pura vive en `src/utils/liveTabPolicy.ts`, se cablea en `src/App.tsx` (el panel descartado lleva `data-discarded="true"`) y la cubren `src/utils/liveTabPolicy.test.ts` y `src/App.tabs.test.tsx`. El tope sale de la medición de abajo: ~37 MB privados y un renderer por pestaña viva extra, así que 5 de fondo suman ~184 MB sobre la primera. Comprobado sobre `release/win-unpacked/Terminus.exe` el 28 de diciembre de 2026 con 7 fixtures locales: 7 paneles, 6 con `<webview>` y `tab_1` descartada; al activar `tab_1` vuelve a cargar su URL (`/a`), se descarta la siguiente más antigua y el tope sigue en 6 vivas.
 
 Estado (20 de noviembre de 2026): **implementado** sin cambiar los recuentos del E2E (entonces seguía en 13): el paso de pestañas del hito 6.5 no se agregó porque el caso ya queda cubierto por `src/App.tabs.test.tsx` y la medición de abajo. `src/App.tsx` monta una superficie por pestaña web (`data-e2e="browser-pane"` con `data-tab-id` y `data-active`); la inactiva usa `invisible pointer-events-none` —no `display:none`— para que el invitado siga adjunto al DOM. `WebBrowserSurface` gana `active`: la pestaña de fondo no responde a `Ctrl+F`, ni a `Ctrl+L`, ni al foco del inicio, y `onNativeNavigation`, `onSetViewMode`, `onSetZoom` y `onPageStatus` van atados al id de su pestaña, así una redirección en segundo plano actualiza la pestaña correcta. No hay descarte por máximo de pestañas: el costo medido es el que se documenta abajo. `src/utils/tabStorage.ts` ya acepta `native` en `isPageMode`, así que una pestaña guardada en NATIVO vuelve en ese modo al recargar.
 
@@ -283,6 +283,17 @@ Medición del 20 de noviembre de 2026, Electron del árbol de trabajo con perfil
 | Working set (suma; cuenta mal la memoria compartida) | 1004,1 MB | 1105,5 MB |
 
 Lectura: **+46,4 MB privados y +1 proceso renderer por pestaña viva**, a cambio de 218 ms menos por cambio y de que audio, descargas y formularios sobrevivan. La fila de working set se deja anotada para que nadie la confunda con memoria real. Si en algún momento molesta el crecimiento, el paso siguiente es el descarte por máximo de pestañas vivas (recargar la URL al volver) que este mismo apartado dejaba como decisión abierta.
+
+Medición del 28 de diciembre de 2026 sobre `release/win-unpacked/Terminus.exe` recién arrancado, perfil temporal y tres fixtures locales iguales (cada uno con contador por `setInterval`), en la misma corrida; mediana de 3 muestras del árbol de procesos de Terminus:
+
+| Métrica | 1 pestaña | 3 pestañas | Diferencia |
+| --- | --- | --- | --- |
+| Procesos del árbol | 6 | 8 | +2 |
+| Renderers (`--type=renderer`) | 2 | 4 | +2 |
+| Memoria privada (`PrivatePageCount`) | 515,2 MB | 588,7 MB | +73,5 MB |
+| Working set (`WorkingSetSize`) | 824,8 MB | 1063,6 MB | +238,8 MB |
+
+Lectura: la segunda pestaña suma +37,8 MB privados y la tercera +35,7 MB, es decir **~37 MB privados y +1 renderer por pestaña viva extra**. Con el tope de 6, las 5 de fondo suman ~184 MB sobre la primera y el peor caso del escenario medido queda en ~0,70 GB privados; las pestañas descartadas no gastan renderer hasta que se vuelven a activar.
 
 #### Orden y por qué
 
@@ -314,7 +325,7 @@ Sigue fuera: firma Authenticode (decisión cerrada), navegación de nivel superi
 
 - ¿El diálogo de permisos es nativo de Electron o una capa de la interfaz? El plan asume nativo porque es menos código y no toca i18n; si se quiere coherencia visual, cambia el punto 3 a un modal del renderer con su canal propio.
 - ¿Las descargas se guardan siempre donde el usuario elija, o en `Descargas` con diálogo solo la primera vez? Hoy el plan asume diálogo por descarga salvo en el E2E.
-- ¿Política de pestañas vivas: máximo fijo, descarte por tiempo o memoria del proceso? El plan asume máximo fijo y descarte de la más antigua; medirlo es parte del cierre del punto 5.
+- ¿Política de pestañas vivas: máximo fijo, descarte por tiempo o memoria del proceso? El plan asume máximo fijo y descarte de la más antigua; medirlo es parte del cierre del punto 5. **Resuelta el 28 de diciembre de 2026**: máximo fijo de 6 pestañas web vivas y descarte de la inactiva menos usada (ver 6.5).
 
 ## Fuera de alcance
 
