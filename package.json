@@ -82,16 +82,21 @@
   },
   "overrides": {
     "@electron/universal": {
-      "minimatch": "11.0.6"
+      "minimatch": "11.0.28"
     },
     "app-builder-lib": {
-      "minimatch": "11.0.6"
+      "minimatch": "11.0.28",
+      "semver": "7.8.6",
+      "tar": "8.2.3"
+    },
+    "node-gyp": {
+      "tar": "8.2.3"
     },
     "eslint": {
-      "minimatch": "11.0.6"
+      "minimatch": "11.0.28"
     },
     "@eslint/config-array": {
-      "minimatch": "11.0.6"
+      "minimatch": "11.0.28"
     }
   },
   "devDependencies": {
