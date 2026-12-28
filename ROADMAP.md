@@ -4,7 +4,8 @@ Este documento es la fuente de verdad de lo que falta. El repositorio no usa iss
 
 - Última release publicada: `0.3.0` (tag `v0.3.0`, 12 de noviembre de 2026), con instalador, `.blockmap`, ZIP y `SHA256SUMS.txt`.
 - Estado del proyecto: rediseño de interfaz e internacionalización (PR #11) mergeados en `main`, notas de release y README alineados con los artefactos publicados, y el E2E instalado del hito 0.3.0 pasado.
-- Verificación actual (22 de noviembre de 2026): `npm run lint` correcto (tsc y eslint) y `npm test` con 77 archivos y 445 pruebas.
+- Verificación actual (28 de diciembre de 2026): `npm run lint` correcto (tsc y eslint), `npm test` con 83 archivos y 481 pruebas, cobertura de líneas 53,2 % (umbral 48 % en `vitest.config.ts`), `npm audit` en 0 vulnerabilidades y el gate `scripts/lib/audit-gate.mjs` en verde.
+- Pendientes abiertos (28 de diciembre de 2026): el paso E2E de 6.5 (ver más abajo), el runner autoalojado del hito 2, la revisión de seguridad externa, el descarte por máximo de pestañas vivas, la cobertura del núcleo del servidor y de `electron/`, y trocear los archivos que superan las 2000 líneas.
 - Cambios sin publicar desde el 15 de noviembre de 2026 (arreglos de concurrencia de búsqueda y utilidades del E2E instalado): ver `docs/release-notes-v0.3.1.md`. La última release publicada sigue siendo la `0.3.0`; `package.json` todavía no ha subido de versión.
 - No hay fechas comprometidas. Los hitos se ordenan por prioridad, no por calendario.
 
@@ -152,9 +153,13 @@ Pendiente:
 
 Cierre: las pruebas fallan si se reintroduce el botón intermedio de búsqueda, una segunda cabecera o un menú que no guarda el tema. La persistencia se comprueba de dos formas: remontando la app completa en Vitest y recargando el renderer de la app instalada, que arranca con el tema guardado seleccionado en el menú.
 
+Estado de la cobertura (28 de diciembre de 2026): se agregaron 36 pruebas para seis utilidades del cliente sin cobertura o con muy poca (`crypto.ts`, `apiClient.ts`, `localFileSystem.ts`, `updatePreference.ts`, `browserExtensions.ts` y `htmlEntities.ts`). El total pasa de 77 archivos y 445 pruebas a **83 archivos y 481 pruebas**; la cobertura de líneas sube de 50,5 % a **53,2 %** (ramas 41,7 % → 43,2 %, funciones 48,4 % → 50,5 %, sentencias 49,4 % → 52,0 %). El umbral de `vitest.config.ts` sube de 22/22/18/22 a 46/48/38/45 para que la mejora no se pierda. Sigue pendiente cubrir el núcleo del servidor (`server.ts`) y `electron/`, que hoy queda fuera del medidor de cobertura.
+
 ### 4. Deuda técnica y de seguridad — abierta, sin fecha
 
 Limitaciones conocidas documentadas en el README; se abordan solo si aparece una razón concreta.
+
+Estado de la auditoría (28 de diciembre de 2026): `npm audit` queda en **0 vulnerabilidades** (antes 18: 2 críticas, 11 altas y 5 moderadas). En producción se cerraron `vite` (crítica, 8.3.6 → 8.3.8 en `main`), `sanitize-html` (moderada, 2.18.1 → 2.18.2 en `main`) y `domutils` (alta, 4.0.2 → 4.1.2, PR #136). En desarrollo el gate del CI bloqueaba 26 avisos de la cadena de `electron-builder`; se cerraron con overrides acotados en `package.json` (`tar` 8.2.3 en `app-builder-lib` y `node-gyp`, `minimatch` 11.0.28 en sus cuatro padres, `semver` 7.8.6 en `app-builder-lib`) y con `npm audit fix` (`cross-spawn`, `eslint`, `glob`, `filelist`). El gate `scripts/lib/audit-gate.mjs` da verde; solo avisa de que la exclusión de `picomatch` ya no hace falta y se puede borrar en otro cambio. El paquete de escritorio se armó con `tar` 8.2.3 (`npm run desktop:dir`) y el job de Windows de CI pasó. **Sigue pendiente la revisión de seguridad externa**: no hay auditoría de terceros ni prueba de penetración.
 
 - `style-src 'unsafe-inline'` se mantiene por los temas: quitar los estilos inline exigiría migrar los temas a clases generadas.
 - Sanitización conservadora en `/api/view`: no sustituye un navegador aislado para contenido hostil.
@@ -171,7 +176,7 @@ Limitaciones conocidas documentadas en el README; se abordan solo si aparece una
 - Sección de red y privacidad en el menú de configuración, en lugar de variables de entorno — **hecha**: el menú muestra un interruptor «Permitir destinos privados» que arranca bloqueado, con el motivo cuando no hay puente; el proceso principal guarda la decisión en `network-state.json` y la aplica solo al proxy y al DNS del servidor, a través de `TERMINUS_ALLOW_PRIVATE` en el mismo proceso; la vista REAL, el forward proxy y el guard de peticiones no cambian y siguen rechazando destinos privados, igual que con la variable. `TERMINUS_BLOCK_PRIVATE=1` y `TERMINUS_NETWORK_POLICY=public` siguen ganando, así que un entorno que fuerce el bloqueo deja el control inerte y el menú lo refleja al recibir el estado efectivo. Terminus recuerda si la variable la escribió él (`networkPolicyEnvOwned`) y al apagar solo borra la suya: una excepción puesta en el entorno se conserva y el interruptor queda bloqueado en «permitido», porque el menú no puede revocar una decisión que no tomó. La precedencia de esas variables vive una sola vez, en `shared/networkPolicyEnv.cjs`, que consumen el servidor y el proceso principal, con un test que compara ambas lecturas. El estado que devuelve el proceso incluye `appliesLive`: es cierto en la app empaquetada, donde `server.cjs` se carga en el mismo proceso y la política se lee en cada petición, y falso en `npm run desktop:dev`, donde `server.ts` corre como hijo y solo hereda el entorno al arrancar; ahí el menú guarda la decisión y avisa de que se aplica al reiniciar. Cubierto por `src/utils/networkPreference.test.ts` y tres casos en `SettingsMenu.test.tsx`, y en ejecución por la suite `network` del E2E (`npm run test:e2e:network`, 16 pasos, 18 s medidos en local el 15 de noviembre de 2026), que recorre clic → IPC → `/api/view` con la app empaquetada y con `desktop:dev`, reinicio incluido.
 - Definir si Terminus Search mantiene el proveedor externo actual o pasa a un índice propio.
 
-### 6. Navegador de uso diario: cinco huecos acotados — plan, sin implementar
+### 6. Navegador de uso diario: cinco huecos acotados — implementados 6.1 a 6.5, con el paso E2E de 6.5 pendiente
 
 Revisión del 20 de noviembre de 2026 sobre `main` = `c07669b`. De los huecos detectados al comparar Terminus con un navegador de escritorio, estos cinco se pueden cerrar sin cambiar la arquitectura; los otros tres quedan fuera de este hito a propósito:
 
@@ -187,7 +192,7 @@ Implementados 6.1, 6.2, 6.3, 6.4 y 6.5 el 20 de noviembre de 2026. Recuentos **r
 | 2 | `target=_blank` a pestaña nueva | main + preload + renderer | `nativeBrowserPolicy.test.ts`, `App.openTab.test.tsx` | paso 15 de `ui` (**hecho: 15/15**) |
 | 3 | Permisos con diálogo | solo main | `sitePermissions.test.ts` (nuevo) | suite `browser`, permisos en 3 de 6 pasos (**hecho: 6/6**) |
 | 4 | Descargas de sitios | main + preload + renderer | `downloads.test.ts` (nuevo), panel | paso 14 de `ui` (**hecho**, sin suite `browser`) |
-| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx` + superficie | `ui` 15 pasos, sin este paso (**paso pendiente**) |
+| 5 | Pestañas de fondo vivas | renderer (App) | `App.tabs.test.tsx` + superficie | `ui` 15 pasos, sin este paso (**paso E2E pendiente; ver 6.5**) |
 
 #### 6.1 Ctrl+F nativo (primer paso)
 
@@ -257,6 +262,12 @@ Botón viejo «Descargar página» (verificado el 20 de noviembre de 2026 sobre 
 Terminado cuando: `ui 15/15` y `ui-de 15/15` en verde, con el consumo de memoria de tres pestañas medido y anotado aquí.
 
 Recuento real (22 de noviembre de 2026): cerrado **sin** el paso extra, así que el total de `ui` no lo incluye; `scripts/e2e-suites.mjs` y el resumen de `docs/e2e-installed-windows.md` declaran `ui 15` y `ui-de 15`, y el paso 15 es el de `target=_blank`, no este. El caso está cubierto por `src/App.tabs.test.tsx` y por la medición de abajo, no por el E2E instalado.
+
+Pendiente del hito 6.5 (28 de diciembre de 2026):
+
+- [x] Superficie por pestaña web, pestaña de fondo viva sin desmontar el invitado y costo medido (tabla de abajo).
+- [ ] **Paso E2E pendiente en `ui`:** fixture con un contador que avanza por `setInterval`; abrirlo en la pestaña 1, cambiar a la pestaña 2, esperar y, al volver a la 1, exigir que el contador avanzó. Suma un paso: `ui` 15 → 16 y `ui-de` 15 → 16; al agregarlo hay que actualizar `scripts/e2e-suites.mjs`, el resumen de `docs/e2e-installed-windows.md` y la fila 5 de la tabla de este hito.
+- [ ] **Decidir el descarte por máximo de pestañas vivas:** hoy no hay descarte; cada pestaña viva suma +46,4 MB privados y +1 proceso renderer (medido el 20 de noviembre de 2026).
 
 Estado (20 de noviembre de 2026): **implementado** sin cambiar los recuentos del E2E (entonces seguía en 13): el paso de pestañas del hito 6.5 no se agregó porque el caso ya queda cubierto por `src/App.tabs.test.tsx` y la medición de abajo. `src/App.tsx` monta una superficie por pestaña web (`data-e2e="browser-pane"` con `data-tab-id` y `data-active`); la inactiva usa `invisible pointer-events-none` —no `display:none`— para que el invitado siga adjunto al DOM. `WebBrowserSurface` gana `active`: la pestaña de fondo no responde a `Ctrl+F`, ni a `Ctrl+L`, ni al foco del inicio, y `onNativeNavigation`, `onSetViewMode`, `onSetZoom` y `onPageStatus` van atados al id de su pestaña, así una redirección en segundo plano actualiza la pestaña correcta. No hay descarte por máximo de pestañas: el costo medido es el que se documenta abajo. `src/utils/tabStorage.ts` ya acepta `native` en `isPageMode`, así que una pestaña guardada en NATIVO vuelve en ese modo al recargar.
 
