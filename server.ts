@@ -36,7 +36,7 @@ import { crawlSite } from './src/utils/searchCrawler';
 const MAX_NUMBERED_LINKS = 15;
 const MAX_IMAGES = 12;
 
-function htmlToReadableText(
+export function htmlToReadableText(
   html: string,
   baseUrl: string
 ): {
@@ -179,7 +179,7 @@ function isForbiddenMetadataHost(url: URL): boolean {
 }
 
 /** Read an upstream body with a hard byte cap instead of buffering an unbounded response. */
-async function readTextWithLimit(
+export async function readTextWithLimit(
   response: { body: ReadableStream<Uint8Array> | null; text(): Promise<string> },
   maxBytes = MAX_REMOTE_TEXT_BYTES
 ): Promise<{ text: string; truncated: boolean }> {
@@ -217,14 +217,30 @@ async function readTextWithLimit(
   return { text, truncated };
 }
 
-async function startServer() {
+export interface StartServerOptions {
+  /** Puerto de escucha; 0 pide uno libre al sistema (útil en pruebas). */
+  port?: number;
+  host?: string;
+  /** Silencia la línea de arranque. */
+  quiet?: boolean;
+}
+
+export interface TerminusServerHandle {
+  app: ReturnType<typeof express>;
+  server: http.Server;
+  host: string;
+  port: number;
+  close: () => Promise<void>;
+}
+
+export async function startServer(options: StartServerOptions = {}): Promise<TerminusServerHandle> {
   const app = express();
   const parsedPort = Number.parseInt(process.env.PORT ?? '', 10);
-  const PORT = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
+  const PORT = options.port ?? (Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 3000);
   // Local API routes expose filesystem and shell-adjacent data, so bind to loopback by default.
   // Set TERMINUS_ALLOW_LAN=1 together with HOST=0.0.0.0 only when LAN access is intentional.
   const requestedHost = process.env.HOST;
-  const HOST = resolveListenHost(requestedHost);
+  const HOST = options.host ?? resolveListenHost(requestedHost);
   if (requestedHost && requestedHost.trim() !== HOST) {
     console.warn(`[Terminus Server] HOST=${requestedHost} ignorado; usando ${HOST}. Define TERMINUS_ALLOW_LAN=1 para exponer la LAN.`);
   }
@@ -1219,12 +1235,40 @@ async function startServer() {
     app.use(express.static(DIST_DIR));
   }
 
-  server.listen(PORT, HOST, () => {
-    console.log(`[Terminus Server] Running on http://${HOST}:${PORT}`);
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error) => reject(error);
+    server.once('error', onError);
+    server.listen(PORT, HOST, () => {
+      server.off('error', onError);
+      resolve();
+    });
   });
+
+  const address = server.address();
+  const boundPort = typeof address === 'object' && address ? address.port : PORT;
+  if (!options.quiet) {
+    console.log(`[Terminus Server] Running on http://${HOST}:${boundPort}`);
+  }
+
+  return {
+    app,
+    server,
+    host: HOST,
+    port: boundPort,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeIdleConnections?.();
+      }),
+  };
 }
 
-startServer().catch((err) => {
-  console.error('[Terminus Server] Fatal error:', err);
-  process.exit(1);
-});
+// El arranque automático se conserva para `tsx server.ts` y para el `require()`
+// del paquete (`dist-electron/server.cjs`). Las pruebas en proceso definen
+// TERMINUS_SERVER_NO_AUTOSTART=1 e importan `startServer` a mano.
+if (process.env.TERMINUS_SERVER_NO_AUTOSTART !== '1') {
+  startServer().catch((err) => {
+    console.error('[Terminus Server] Fatal error:', err);
+    process.exit(1);
+  });
+}
