@@ -12,13 +12,25 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      include: [
+        'src/**/*.{ts,tsx}',
+        'server.ts',
+        'electron/**/*.cjs',
+      ],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'electron/**/*.test.{ts,tsx}',
+        // `main.cjs` es el arranque de Electron (ventana, app.whenReady, IPC):
+        // no se puede importar en Vitest sin Electron real; lo cubre el E2E
+        // instalado. La lógica que se puede probar vive en los módulos que importa.
+        'electron/main.cjs',
+      ],
       thresholds: {
-        lines: 48,
-        functions: 45,
-        branches: 38,
-        statements: 46,
+        lines: 57,
+        functions: 53,
+        branches: 46,
+        statements: 55,
       },
     },
   },
