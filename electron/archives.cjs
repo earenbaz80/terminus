@@ -6,7 +6,7 @@
  * reglas puras sin arrancar Electron; los diálogos se reciben como parámetro.
  */
 
-const { spawn } = require('node:child_process');
+const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -75,7 +75,7 @@ function listArchiveEntries(archivePath) {
     let child;
     try {
       const spec = archiveListCommand(archivePath);
-      child = spawn(spec.command, spec.args, { windowsHide: true });
+      child = childProcess.spawn(spec.command, spec.args, { windowsHide: true });
     } catch (error) {
       resolve({ ok: false, error: error instanceof Error ? error.message : String(error) });
       return;
@@ -143,7 +143,7 @@ function extractArchiveWithSystemTool(archivePath, destination) {
     let child;
     try {
       const spec = archiveExtractCommand(archivePath, destination);
-      child = spawn(spec.command, spec.args, { windowsHide: true });
+      child = childProcess.spawn(spec.command, spec.args, { windowsHide: true });
     } catch (error) {
       resolve({ ok: false, error: error instanceof Error ? error.message : String(error) });
       return;
@@ -259,7 +259,7 @@ function compressArchiveWithSystemTool(sourcePath, destination) {
     let child;
     try {
       spec = archiveCompressCommand(sourcePath, destination);
-      child = spawn(spec.command, spec.args, { windowsHide: true, cwd: spec.cwd });
+      child = childProcess.spawn(spec.command, spec.args, { windowsHide: true, cwd: spec.cwd });
     } catch (error) {
       resolve({ ok: false, error: error instanceof Error ? error.message : String(error) });
       return;
