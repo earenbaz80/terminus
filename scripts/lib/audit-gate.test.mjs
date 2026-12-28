@@ -37,19 +37,30 @@ function vulnerable(nombre, severidad, advisories) {
 
 const AVISO_PERMITIDO = { id: PERMITIDO };
 const OTRO_AVISO = { id: 'GHSA-aaaa-bbbb-cccc', titulo: 'Otro advisory de prueba' };
+const WAIVER_PRUEBA = {
+  id: PERMITIDO,
+  paquete: 'picomatch',
+  motivo: 'exclusión de prueba',
+  revisar: '2027-02-01',
+};
 
 describe('puerta de npm audit', () => {
+  it('no tiene exclusiones fijas: el árbol actual no las necesita', () => {
+    expect(AUDIT_WAIVERS).toEqual([]);
+  });
+
   it('deja pasar solo el advisory excluido y lo dice con su fecha de revisión', () => {
     const resultado = evaluarAudit(informe({ picomatch: vulnerable('picomatch', 'high', [AVISO_PERMITIDO]) }), {
       ahora: new Date('2026-11-18T12:00:00Z'),
+      waivers: [WAIVER_PRUEBA],
     });
 
     expect(resultado.fallos).toEqual([]);
     expect(resultado.permitidos).toEqual([
-      { id: PERMITIDO, paquete: 'picomatch', revisar: AUDIT_WAIVERS[0].revisar },
+      { id: PERMITIDO, paquete: 'picomatch', revisar: WAIVER_PRUEBA.revisar },
     ]);
     expect(formatear(resultado)).toContain('EXCLUIDO GHSA-fc5q-39xc-vjpf');
-    expect(formatear(resultado)).toContain(AUDIT_WAIVERS[0].revisar);
+    expect(formatear(resultado)).toContain(WAIVER_PRUEBA.revisar);
   });
 
   it('falla con cualquier advisory nuevo de severidad moderate o mayor', () => {
@@ -58,7 +69,7 @@ describe('puerta de npm audit', () => {
         picomatch: vulnerable('picomatch', 'high', [AVISO_PERMITIDO]),
         otra: vulnerable('otra', 'moderate', [OTRO_AVISO]),
       }),
-      { ahora: new Date('2026-11-18T12:00:00Z') }
+      { ahora: new Date('2026-11-18T12:00:00Z'), waivers: [WAIVER_PRUEBA] }
     );
 
     expect(resultado.fallos).toEqual([
@@ -71,6 +82,16 @@ describe('puerta de npm audit', () => {
       },
     ]);
     expect(formatear(resultado)).toContain('FALLO GHSA-aaaa-bbbb-cccc');
+  });
+
+  it('sin exclusiones fijas, un advisory high bloquea el job', () => {
+    const resultado = evaluarAudit(informe({ picomatch: vulnerable('picomatch', 'high', [AVISO_PERMITIDO]) }), {
+      ahora: new Date('2026-12-28T12:00:00Z'),
+    });
+
+    expect(resultado.permitidos).toEqual([]);
+    expect(resultado.fallos).toHaveLength(1);
+    expect(resultado.fallos[0]).toMatchObject({ tipo: 'advisory', id: PERMITIDO });
   });
 
   it('ignora severidades por debajo del umbral estricto', () => {
@@ -86,22 +107,23 @@ describe('puerta de npm audit', () => {
   it('vuelve a fallar cuando la exclusión vence, aunque el advisory sea el mismo', () => {
     const resultado = evaluarAudit(
       informe({ picomatch: vulnerable('picomatch', 'high', [AVISO_PERMITIDO]) }),
-      { ahora: new Date('2027-03-01T00:00:00Z') }
+      { ahora: new Date('2027-03-01T00:00:00Z'), waivers: [WAIVER_PRUEBA] }
     );
 
     expect(resultado.permitidos).toEqual([]);
     expect(resultado.fallos).toHaveLength(1);
     expect(resultado.fallos[0]).toMatchObject({ tipo: 'vencido', id: PERMITIDO });
-    expect(resultado.fallos[0].detalle).toContain(AUDIT_WAIVERS[0].revisar);
+    expect(resultado.fallos[0].detalle).toContain(WAIVER_PRUEBA.revisar);
   });
 
   it('avisa si la exclusión ya no corresponde a ningún advisory', () => {
     const resultado = evaluarAudit(informe({}), {
       ahora: new Date('2026-11-18T12:00:00Z'),
+      waivers: [WAIVER_PRUEBA],
     });
 
     expect(resultado.fallos).toEqual([]);
-    expect(resultado.avisos).toHaveLength(AUDIT_WAIVERS.length);
+    expect(resultado.avisos).toHaveLength(1);
     expect(formatear(resultado)).toContain('AVISO GHSA-fc5q-39xc-vjpf');
   });
 
@@ -117,22 +139,19 @@ describe('puerta de npm audit', () => {
     expect(avisos[0].id).toBe(PERMITIDO);
   });
 
-  it('la CLI sale con 0 si solo queda lo excluido y con 1 si hay algo nuevo', async () => {
+  it('la CLI sale con 0 sin hallazgos y con 1 si hay algo nuevo', async () => {
     const directorio = mkdtempSync(join(tmpdir(), 'audit-gate-'));
-    const permitido = join(directorio, 'permitido.json');
+    const limpio = join(directorio, 'limpio.json');
     const nuevo = join(directorio, 'nuevo.json');
 
     try {
-      writeFileSync(
-        permitido,
-        JSON.stringify(informe({ picomatch: vulnerable('picomatch', 'high', [AVISO_PERMITIDO]) }))
-      );
+      writeFileSync(limpio, JSON.stringify(informe({})));
       writeFileSync(
         nuevo,
         JSON.stringify(informe({ otra: vulnerable('otra', 'critical', [OTRO_AVISO]) }))
       );
 
-      await expect(runCli([permitido])).resolves.toBe(0);
+      await expect(runCli([limpio])).resolves.toBe(0);
       await expect(runCli([nuevo])).resolves.toBe(1);
       await expect(runCli([join(directorio, 'no-existe.json')])).rejects.toThrow();
     } finally {

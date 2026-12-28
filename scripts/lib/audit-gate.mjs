@@ -22,15 +22,10 @@ export const SEVERIDADES_QUE_FALLAN = ['moderate', 'high', 'critical'];
  * Cada exclusión nombra un advisory concreto, por qué se acepta y cuándo hay que
  * volver a mirarlo. `paquete` es informativo: el identificador manda.
  */
-export const AUDIT_WAIVERS = [
-  {
-    id: 'GHSA-fc5q-39xc-vjpf',
-    paquete: 'picomatch',
-    motivo:
-      'ReDoS por extglobs repetidos de una sola rama. La versión instalada, 4.0.7, es la última publicada, así que no hay a qué subir; la cadena entra por vite/vitest (tinyglobby → fdir) y por electron-builder (node-gyp), sin ejecutar código del producto con expresiones de usuario. Lo único que ofrece npm es bajar Vite de 8 a 6.2.7, que rompe el build.',
-    revisar: '2027-02-01',
-  },
-];
+export const AUDIT_WAIVERS = [];
+// La última exclusión (GHSA-fc5q-39xc-vjpf, picomatch) se retiró el 28 de diciembre
+// de 2026: `npm audit` ya no la reporta con el árbol actual. El mecanismo sigue
+// vivo para cuando haga falta una excepción nueva, con su motivo y fecha de revisión.
 
 /** Fecha de hoy en ISO corto, para comparar con `revisar`. */
 function hoyISO(ahora) {
