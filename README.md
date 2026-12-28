@@ -99,7 +99,7 @@ npm run test:e2e:network      # Windows: interruptor de red en la app empaquetad
 npm run test:e2e:python-sandbox # Chromium real; requiere npx playwright install chromium
 ```
 
-Estado esperado: typecheck limpio, pruebas de unidad en verde y ambos builds correctos. Referencia actual: `npm test` con 89 archivos y 536 pruebas; `npm run test:coverage` incluye `src/`, `server.ts` y `electron/` (sin el arranque `main.cjs`) con umbrales 57/53/46/55 y 59,8 % de líneas.
+Estado esperado: typecheck limpio, pruebas de unidad en verde y ambos builds correctos. Referencia actual: `npm test` con 89 archivos y 541 pruebas; `npm run test:coverage` incluye `src/`, `server.ts` y `electron/` (sin el arranque `main.cjs`) con umbrales 57/53/46/55 y 60,9 % de líneas.
 
 `test:e2e:adblock` arranca `release/win-unpacked/Terminus.exe` con Playwright, sirve un fixture local de anuncios y comprueba el bloqueo de red y de popups. Después navega a `https://example.com/` para verificar que los cosméticos de EasyList se aplican al iframe proxificado; el fixture local no sirve para cosméticos porque `127.0.0.1` no tiene eTLD. Requiere haber ejecutado `npm run desktop:dir` antes.
 
