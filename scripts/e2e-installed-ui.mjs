@@ -139,6 +139,18 @@ const ACTIVE_GUEST_EXPRESSION = `(() => {
   return { has: Boolean(view), url: view?.getURL?.() ?? null };
 })()`;
 
+/** Contador y marca del documento del fixture de fondo en el invitado activo. */
+const ACTIVE_GUEST_COUNTER_EXPRESSION = `(() => {
+  const pane = document.querySelector('[data-e2e="browser-pane"][data-active="true"]');
+  const view = pane ? pane.querySelector('webview') : null;
+  if (!view || typeof view.executeJavaScript !== 'function') return Promise.resolve({ has: false });
+  return Promise.resolve(
+    view.executeJavaScript('(() => { const el = document.getElementById("contador"); return { url: location.href, value: el ? Number(el.textContent) : null, createdAt: window.__createdAt ?? null }; })()')
+  )
+    .then((state) => ({ has: Boolean(view), ...state }))
+    .catch(() => ({ has: Boolean(view), url: view.getURL?.() ?? null, value: null, createdAt: null }));
+})()`;
+
 /** Fixture local: una página con un enlace que responde como descarga. */
 function startDownloadFixture() {
   const fileName = 'terminus-e2e.txt';
@@ -226,6 +238,48 @@ function startNewTabFixture() {
   });
 }
 
+/** Fixture local: una página con un contador que avanza por `setInterval`. */
+function startBackgroundTabFixture() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((request, response) => {
+      response.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      response.end(`<!doctype html>
+<html lang="es">
+  <head><meta charset="utf-8"><title>Terminus E2E pestaña de fondo</title></head>
+  <body>
+    <main>
+      <h1>Fixture de pestaña de fondo</h1>
+      <p>Latidos: <span id="contador">0</span></p>
+    </main>
+    <script>
+      window.__createdAt = Date.now() + '-' + Math.random().toString(36).slice(2);
+      let beats = 0;
+      setInterval(() => {
+        beats += 1;
+        const el = document.getElementById('contador');
+        if (el) el.textContent = String(beats);
+      }, 250);
+    </script>
+  </body>
+</html>`);
+    });
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      if (!port) {
+        server.close();
+        reject(new Error('El fixture de pestaña de fondo no pudo abrir un puerto.'));
+        return;
+      }
+      resolve({ server, pageUrl: `http://127.0.0.1:${port}/` });
+    });
+  });
+}
+
 /** Anota un paso superado, lo numera sobre el total y registra lo que tardó. */
 function pass(message) {
   stepsRun += 1;
@@ -239,6 +293,7 @@ const installedExe = resolvedExe({ fallbackToLocalAppData: true }) || path.join(
 let app = null;
 let downloadFixture = null;
 let newTabFixture = null;
+let backgroundFixture = null;
 
 /**
  * Estado de la sesión guardada más lo que muestra la interfaz: pestañas persistidas
@@ -1662,6 +1717,67 @@ async function main() {
     `target=_blank desde el invitado abre la pestaña ${openedTab.tabs.length} en ${loadedDestination.url} y la deja activa, con la de origen intacta en ${openedTab.tabs[0].url}.`,
   );
 
+  // 15. Pestaña de fondo viva de verdad: el contador de la página sigue avanzando
+  //     mientras la pestaña está oculta y el documento no se recrea al volver.
+  backgroundFixture = await startBackgroundTabFixture();
+  await clickTab(cdp, 1);
+  await runCommand(cdp, `goto ${backgroundFixture.pageUrl}`);
+  const firstBeat = await waitForExpression(
+    cdp,
+    ACTIVE_GUEST_COUNTER_EXPRESSION,
+    (state) =>
+      state.has &&
+      state.url === backgroundFixture.pageUrl &&
+      typeof state.value === 'number' &&
+      state.value >= 1 &&
+      typeof state.createdAt === 'string',
+    'el contador del fixture avanzando en la pestaña 1',
+    30000,
+  );
+  const backgroundTabId = await cdp.evaluate(
+    `(() => {
+      const pane = document.querySelector('[data-e2e="browser-pane"][data-active="true"]');
+      return pane?.dataset.tabId ?? null;
+    })()`,
+  );
+  assert.ok(backgroundTabId, 'No se encontró el panel activo con el contador.');
+
+  await clickTab(cdp, 2);
+  await waitForExpression(
+    cdp,
+    `(() => {
+      const pane = document.querySelector('[data-e2e="browser-pane"][data-active="true"]');
+      return pane?.dataset.tabId ?? null;
+    })()`,
+    (tabId) => Boolean(tabId) && tabId !== backgroundTabId,
+    'la pestaña 2 activa con la del contador en segundo plano',
+    10000,
+  );
+  await sleep(1200);
+  await clickTab(cdp, 1);
+
+  const returnedBeat = await waitForExpression(
+    cdp,
+    ACTIVE_GUEST_COUNTER_EXPRESSION,
+    (state) =>
+      state.has &&
+      state.url === backgroundFixture.pageUrl &&
+      state.createdAt === firstBeat.createdAt &&
+      typeof state.value === 'number' &&
+      state.value > firstBeat.value,
+    'el contador de la pestaña 1 tras volver del segundo plano',
+    10000,
+  );
+  assert.equal(
+    returnedBeat.createdAt,
+    firstBeat.createdAt,
+    'La pestaña de fondo recreó el documento al volver.',
+  );
+
+  pass(
+    `pestaña de fondo viva: el contador siguió de ${firstBeat.value} a ${returnedBeat.value} mientras la pestaña 1 estaba oculta y el documento es el mismo (${returnedBeat.createdAt}).`,
+  );
+
   // El override de respaldo deja la ventana con su tamaño real, pero sigue siendo
   // una emulación: se intenta quitar al final para no cerrar con ella puesta.
   await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => undefined);
@@ -1697,6 +1813,7 @@ try {
   await app?.cleanup();
   downloadFixture?.server?.close();
   newTabFixture?.server?.close();
+  backgroundFixture?.server?.close();
   try {
     fs.rmSync(DOWNLOAD_DIR, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
   } catch (error) {
